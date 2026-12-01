@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
+import { getInstagramGraphConfig } from "@/lib/instagramGraph";
 
 export async function POST(req) {
   try {
@@ -15,7 +16,8 @@ export async function POST(req) {
     }
 
     // 1. Enviar a través de Graph API de Meta (usando Authorization header)
-    const url = `https://graph.instagram.com/v21.0/me/messages`;
+    const { baseUrl, accountId } = getInstagramGraphConfig(PAGE_ACCESS_TOKEN);
+    const url = `${baseUrl}/${accountId}/messages`;
     
     const response = await fetch(url, {
       method: "POST",

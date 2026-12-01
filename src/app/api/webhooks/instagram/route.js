@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 import { processInstagramMessage } from "@/lib/ai/instagramAgent";
 import { query } from "@/lib/db";
+import { getInstagramGraphConfig } from "@/lib/instagramGraph";
 
 const instagramDebounceMap = new Map();
 
@@ -28,7 +29,8 @@ async function getInstagramMediaCaption(mediaId) {
   if (!PAGE_ACCESS_TOKEN || !mediaId) return null;
 
   try {
-    const url = `https://graph.instagram.com/v21.0/${mediaId}?fields=caption,media_type,permalink&access_token=${PAGE_ACCESS_TOKEN}`;
+    const { baseUrl } = getInstagramGraphConfig(PAGE_ACCESS_TOKEN);
+    const url = `${baseUrl}/${mediaId}?fields=caption,media_type,permalink&access_token=${PAGE_ACCESS_TOKEN}`;
     const res = await fetch(url);
     const data = await res.json();
     if (data.error) {
@@ -405,7 +407,8 @@ async function replyToInstagramComment(commentId, text) {
   const PAGE_ACCESS_TOKEN = process.env.INSTAGRAM_PAGE_ACCESS_TOKEN?.trim();
   if (!PAGE_ACCESS_TOKEN) return;
 
-  const url = `https://graph.instagram.com/v21.0/${commentId}/replies`;
+  const { baseUrl } = getInstagramGraphConfig(PAGE_ACCESS_TOKEN);
+  const url = `${baseUrl}/${commentId}/replies`;
 
   try {
     const response = await fetch(url, { 
@@ -430,7 +433,8 @@ async function getInstagramUserInfo(userId) {
   if (!PAGE_ACCESS_TOKEN) return null;
 
   try {
-    const url = `https://graph.instagram.com/v21.0/${userId}?fields=username,name&access_token=${PAGE_ACCESS_TOKEN}`;
+    const { baseUrl } = getInstagramGraphConfig(PAGE_ACCESS_TOKEN);
+    const url = `${baseUrl}/${userId}?fields=username,name&access_token=${PAGE_ACCESS_TOKEN}`;
     const res = await fetch(url);
     const data = await res.json();
     if (data.error) {
@@ -449,7 +453,8 @@ async function sendInstagramSenderAction(recipientId, action = "typing_on") {
   const PAGE_ACCESS_TOKEN = process.env.INSTAGRAM_PAGE_ACCESS_TOKEN?.trim();
   if (!PAGE_ACCESS_TOKEN || !recipientId) return;
 
-  const url = `https://graph.instagram.com/v21.0/me/messages`;
+  const { baseUrl, accountId } = getInstagramGraphConfig(PAGE_ACCESS_TOKEN);
+  const url = `${baseUrl}/${accountId}/messages`;
 
   try {
     const response = await fetch(url, {
@@ -483,7 +488,8 @@ async function sendInstagramMessage(recipientId, text) {
     return;
   }
 
-  const url = `https://graph.instagram.com/v21.0/me/messages`;
+  const { baseUrl, accountId } = getInstagramGraphConfig(PAGE_ACCESS_TOKEN);
+  const url = `${baseUrl}/${accountId}/messages`;
 
   // 1. Si el mensaje contiene enlaces al catálogo o WhatsApp, enviar tarjeta con botones clickeables
   const hasCatalogOrWa = text.includes("practiiko.com") || text.includes("wa.me");
@@ -612,7 +618,8 @@ async function sendInstagramPrivateReply(commentId, text, igId = "me", senderId 
         }
       };
 
-      const directRes = await fetch(`https://graph.instagram.com/v21.0/me/messages`, {
+      const { baseUrl, accountId } = getInstagramGraphConfig(PAGE_ACCESS_TOKEN, igId);
+      const directRes = await fetch(`${baseUrl}/${accountId}/messages`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -639,7 +646,8 @@ async function sendInstagramPrivateReply(commentId, text, igId = "me", senderId 
 
   // 3. Si no se pudo enviar directamente por DM (ej. ventana de 24h cerrada para senderId), usar Private Reply por comment_id
   if (!directTemplateSent && commentId) {
-    const url = `https://graph.instagram.com/v21.0/${igId}/messages`;
+    const { baseUrl, accountId } = getInstagramGraphConfig(PAGE_ACCESS_TOKEN, igId);
+    const url = `${baseUrl}/${accountId}/messages`;
 
     // Intentar plantilla genérica con comment_id
     const templatePayload = {
@@ -703,7 +711,8 @@ async function sendInstagramPrivateReplyText(commentId, text, igId = "me", sende
   const PAGE_ACCESS_TOKEN = process.env.INSTAGRAM_PAGE_ACCESS_TOKEN?.trim();
   if (!PAGE_ACCESS_TOKEN) return;
 
-  const url = `https://graph.instagram.com/v21.0/${igId}/messages`;
+  const { baseUrl, accountId } = getInstagramGraphConfig(PAGE_ACCESS_TOKEN, igId);
+  const url = `${baseUrl}/${accountId}/messages`;
 
   try {
     const response = await fetch(url, {
@@ -749,7 +758,8 @@ async function sendInstagramImage(recipientId, imageUrl) {
     formattedUrl = formattedUrl.replace(/\.webp$/i, ".jpeg");
   }
 
-  const url = `https://graph.instagram.com/v21.0/me/messages`;
+  const { baseUrl, accountId } = getInstagramGraphConfig(PAGE_ACCESS_TOKEN);
+  const url = `${baseUrl}/${accountId}/messages`;
   try {
     const response = await fetch(url, {
       method: "POST",
@@ -783,7 +793,8 @@ async function sendInstagramAudio(recipientId, audioUrl) {
   const PAGE_ACCESS_TOKEN = process.env.INSTAGRAM_PAGE_ACCESS_TOKEN?.trim();
   if (!PAGE_ACCESS_TOKEN) return;
 
-  const url = `https://graph.instagram.com/v21.0/me/messages`;
+  const { baseUrl, accountId } = getInstagramGraphConfig(PAGE_ACCESS_TOKEN);
+  const url = `${baseUrl}/${accountId}/messages`;
   try {
     const response = await fetch(url, {
       method: "POST",
@@ -815,7 +826,8 @@ async function sendInstagramWelcomeTemplate(recipientId, text) {
   const PAGE_ACCESS_TOKEN = process.env.INSTAGRAM_PAGE_ACCESS_TOKEN?.trim();
   if (!PAGE_ACCESS_TOKEN) return;
 
-  const url = `https://graph.instagram.com/v21.0/me/messages`;
+  const { baseUrl, accountId } = getInstagramGraphConfig(PAGE_ACCESS_TOKEN);
+  const url = `${baseUrl}/${accountId}/messages`;
   
   const templatePayload = {
     recipient: { id: recipientId },
