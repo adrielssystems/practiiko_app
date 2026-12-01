@@ -1,4 +1,7 @@
 :root {
+  --font-plus-jakarta: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-work-sans: 'Work Sans', system-ui, sans-serif;
+
   /* Official Practiiko Color Palette */
   --primary: #0477BF;
   --primary-rgb: 4, 119, 191;
